@@ -12,12 +12,12 @@ const escapeHtml = (s) =>
 
 // Turn the note's HTML into plain text (used for search, preview, tags, word count)
 const toText = (html) => {
-  const div = document.createElement("div");
+  const div = document.createElement("template");
   div.innerHTML = html.replace(
     /<\/(p|div|h[1-6]|li|pre|blockquote)>|<br\s*\/?>/gi,
     " $&"
   );
-  return div.textContent || "";
+  return div.content.textContent || "";
 };
 
 const formatDate = (ms) =>
@@ -27,7 +27,7 @@ const formatDate = (ms) =>
 function loadNotes() {
   try {
     const saved = localStorage.getItem(NOTES_KEY);
-    if (saved) return JSON.parse(saved);
+    if (saved) { const parsed = JSON.parse(saved); return Array.isArray(parsed) ? parsed.filter(n => n && typeof n.title === 'string' && typeof n.html === 'string') : []; }
 
     const old = localStorage.getItem("notes");
     if (old) {
@@ -139,7 +139,7 @@ function Editor({
 
   const addLink = () => {
     const url = window.prompt("Link address (https://…)");
-    if (url) run("createLink", url);
+    if (url) { try { const parsed = new URL(url); if (["https:", "http:"].includes(parsed.protocol)) run("createLink", parsed.href); } catch { /* invalid link */ } }
   };
 
   const tools = [
