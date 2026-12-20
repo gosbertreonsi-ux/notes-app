@@ -143,18 +143,18 @@ function Editor({
   };
 
   const tools = [
-    { label: "B", title: "Bold (Ctrl+B)", className: "t-bold", action: () => run("bold") },
-    { label: "I", title: "Italic (Ctrl+I)", className: "t-italic", action: () => run("italic") },
-    { label: "U", title: "Underline (Ctrl+U)", className: "t-underline", action: () => run("underline") },
-    { label: "S", title: "Strikethrough", className: "t-strike", action: () => run("strikeThrough") },
-    { label: "H", title: "Heading", action: () => block("h2") },
-    { label: "•", title: "Bullet list", action: () => run("insertUnorderedList") },
-    { label: "1.", title: "Numbered list", action: () => run("insertOrderedList") },
-    { label: "❝", title: "Quote", action: () => block("blockquote") },
-    { label: "</>", title: "Code block", action: () => block("pre") },
-    { label: "Mark", title: "Highlight", className: "t-mark", action: () => run("hiliteColor", "#fde68a") },
-    { label: "Link", title: "Insert link", action: addLink },
-    { label: "—", title: "Divider", action: () => run("insertHorizontalRule") },
+    { label: "B", title: "Bold (Ctrl+B)", className: "t-bold", command: "bold" },
+    { label: "I", title: "Italic (Ctrl+I)", className: "t-italic", command: "italic" },
+    { label: "U", title: "Underline (Ctrl+U)", className: "t-underline", command: "underline" },
+    { label: "S", title: "Strikethrough", className: "t-strike", command: "strikeThrough" },
+    { label: "H", title: "Heading", block: "h2" },
+    { label: "•", title: "Bullet list", command: "insertUnorderedList" },
+    { label: "1.", title: "Numbered list", command: "insertOrderedList" },
+    { label: "❝", title: "Quote", block: "blockquote" },
+    { label: "</>", title: "Code block", block: "pre" },
+    { label: "Mark", title: "Highlight", className: "t-mark", command: "hiliteColor", value: "#fde68a" },
+    { label: "Link", title: "Insert link", link: true },
+    { label: "—", title: "Divider", command: "insertHorizontalRule" },
   ];
 
   const text = toText(note.html).trim();
@@ -228,7 +228,9 @@ function Editor({
               // keep the text selection in the editor when clicking a button
               onMouseDown={(e) => {
                 e.preventDefault();
-                t.action();
+                if (t.link) addLink();
+                else if (t.block) block(t.block);
+                else run(t.command, t.value);
               }}
             >
               {t.label}
