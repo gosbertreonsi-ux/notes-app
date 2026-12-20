@@ -10,6 +10,30 @@ const THEME_KEY = "notes-theme";
 const escapeHtml = (s) =>
   s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
+// Rebuild saved rich text using only inert, explicitly allowed HTML elements.
+const sanitizeNoteHtml = (html) => {
+  const source = document.createElement("template");
+  source.innerHTML = html;
+  const output = document.createElement("div");
+  const allowed = new Set(["P","DIV","BR","B","STRONG","I","EM","U","S","STRIKE","DEL","H1","H2","H3","H4","H5","H6","UL","OL","LI","BLOCKQUOTE","PRE","CODE","A","SPAN","HR","SUB","SUP"]);
+  const copy = (node, parent) => {
+    if (node.nodeType === 3) { parent.append(document.createTextNode(node.textContent || "")); return; }
+    if (node.nodeType !== 1 || node.namespaceURI !== "http://www.w3.org/1999/xhtml") return;
+    if (!allowed.has(node.tagName)) return;
+    const clean = document.createElement(node.tagName.toLowerCase());
+    if (node.tagName === "A") {
+      try {
+        const url = new URL(node.getAttribute("href") || "");
+        if (["http:", "https:"].includes(url.protocol)) clean.setAttribute("href", url.href);
+      } catch { /* invalid link */ }
+    }
+    for (const child of node.childNodes) copy(child, clean);
+    parent.append(clean);
+  };
+  for (const child of source.content.childNodes) copy(child, output);
+  return output.innerHTML;
+};
+
 // Turn the note's HTML into plain text (used for search, preview, tags, word count)
 const toText = (html) => {
   const div = document.createElement("template");
@@ -120,10 +144,10 @@ function Editor({
 
   // Put the saved HTML into the editor once when this note is opened.
   useEffect(() => {
-    bodyRef.current.innerHTML = note.html;
+    bodyRef.current.innerHTML = sanitizeNoteHtml(note.html);
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const sync = () => onChange(note.id, { html: bodyRef.current.innerHTML });
+  const sync = () => onChange(note.id, { html: sanitizeNoteHtml(bodyRef.current.innerHTML) });
 
   const run = (cmd, value) => {
     bodyRef.current.focus();
@@ -256,6 +280,7 @@ function Editor({
             suppressContentEditableWarning
             data-placeholder="Start writing… use #tags to organize"
             onInput={sync}
+            onDrop={(e) => e.preventDefault()}
             onPaste={(e) => {
               // paste as plain text so we don't bring in messy styles
               e.preventDefault();
